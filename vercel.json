@@ -1,4 +1,5 @@
 {
+  "rewrites": [{ "source": "/assets/videos/(.*)\\.mp4", "destination": "/$1.mp4" }],
   "headers": [
     { "source": "/assets/(img|videos|fonts)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
     { "source": "/(.*)", "headers": [
