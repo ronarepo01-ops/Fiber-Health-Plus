@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fiber-health-plus.vercel.app/sitemap.xml
+Sitemap: https://www.fiberhealthplus.shop/sitemap.xml
