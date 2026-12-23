@@ -9,7 +9,7 @@ const rich=t=>esc(t).split(/\n\s*\n/).map(p=>"<p>"+p.replace(/\[([^\]]+)\]\(((?:
 const use=d=>{
  if(d.products.length)PRODUCTS.splice(0,PRODUCTS.length,...d.products.map(p=>{const n=p.boxes;return{id:p.id,boxes:n,name:n+(n===1?" box":" boxes"),type:"Capsules",price:+p.price,image:/^https:/.test(p.photo||"")?esc(p.photo):n>=12?"box-12.webp?v=2":n>=6?"box-6.webp?v=2":n>=3?"box-3.webp":"box-1.webp",featured:true,short:`Fiber Health Plus, ${n*100} capsules.`}}));
  VIDEOS.splice(0,VIDEOS.length,...d.videos.filter(v=>v.file).map(v=>({id:esc(v.id),file:esc(v.file),poster:esc(v.poster),title:esc(v.title),group:esc(v.grp),home:v.home})));
- const F=document.querySelector(".faq");if(F&&d.faqs.length){F.querySelectorAll("details").forEach(e=>e.remove());F.insertAdjacentHTML("beforeend",d.faqs.map((f,i)=>`<details${i?"":" open"}><summary>${esc(f.q)}</summary>${rich(f.a)}</details>`).join(""))}
+ const F=document.querySelector(".faq");if(F){F.querySelectorAll("details").forEach(e=>e.remove());F.insertAdjacentHTML("beforeend",d.faqs.map((f,i)=>`<details${i?"":" open"}><summary>${esc(f.q)}</summary>${rich(f.a)}</details>`).join(""))}
  const s=d.settings[0];if(!s)return;const N={...OLD,...s.contact},I=s.info||{};{const c=(I.cpr??"FR-4000012211735").trim(),d=I.cpr_until??"2026-08-06",v=/^\d{4}-\d\d-\d\d$/.test(d)?" (validity date: "+new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})+")":"";window.FH_CPR=c&&v?"FDA Registration No. "+esc(c)+v:"";document.querySelectorAll("[data-cpr]").forEach(e=>{e.hidden=!window.FH_CPR;e.textContent=(c&&v?"FDA Registration No. "+c+v:"").replace("No. ","No. of Fiber Health Plus: ")})}window.FH_CHAT="https://m.me/"+encodeURIComponent(N.messenger);
  window.FH_INFO=[["How to pay",I.payment],["Delivery time",I.delivery],["Damaged or wrong item",I.returns]].filter(x=>x[1]&&x[1].trim()).map(([t,x])=>`<details><summary>${t}</summary>${rich(x)}</details>`).join("");
  document.querySelectorAll("a[href]").forEach(a=>{const h=a.getAttribute("href");if(h===tel(OLD.mobile))a.href=tel(N.mobile);else if(h===tel(OLD.landline).replace("+6302","+632")||h==="tel:+63288081144")a.href=tel(N.landline.replace(/^\(0/,"+63").replace(")",""));else if(h==="mailto:"+OLD.email)a.href="mailto:"+N.email;else if(h==="https://m.me/"+OLD.messenger)a.href=window.FH_CHAT;else if(h===OLD.facebook&&/^https:\/\/(www\.)?facebook\.com\//.test(N.facebook))a.href=N.facebook});
@@ -19,9 +19,12 @@ const use=d=>{
 if(!C.url||!C.key)return go();
 window.FH_RPC=b=>fetch(C.url+"/rest/v1/rpc/place_order",{method:"POST",keepalive:true,headers:{apikey:C.key,"Content-Type":"application/json"},body:JSON.stringify(b)});
 const get=q=>fetch(C.url+"/rest/v1/"+q,{headers:{apikey:C.key},cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}),
- all=Promise.all([get("products?select=id,boxes,price,photo&visible=is.true&order=boxes"),get("videos?select=id,title,grp,file,poster,home&visible=is.true&order=sort"),get("faqs?select=q,a&visible=is.true&order=sort"),get("settings?select=contact,info")]).then(([products,videos,faqs,settings])=>({products,videos,faqs,settings}));
-let old;try{old=localStorage.getItem(K)}catch(e){}
+ load=()=>Promise.all([get("products?select=id,boxes,price,photo&visible=is.true&order=boxes"),get("videos?select=id,title,grp,file,poster,home&visible=is.true&order=sort"),get("faqs?select=q,a&visible=is.true&order=sort"),get("settings?select=contact,info")]).then(([products,videos,faqs,settings])=>({products,videos,faqs,settings})),all=load();
+let old,seen,last=Date.now();try{old=localStorage.getItem(K)}catch(e){}
 const safe=d=>{try{use(d)}catch(e){console.error(e)}};
 if(old){try{safe(JSON.parse(old))}catch(e){}go()}else setTimeout(go,2500);
-all.then(d=>{const t=JSON.stringify(d);let kept=1;try{localStorage.setItem(K,t)}catch(e){kept=0}
- if(!old){if(!begun)safe(d);go()}else if(t!==old&&kept)(window.FH_RELOAD||(()=>location.reload()))()}).catch(go)})();
+all.then(d=>{const t=seen=JSON.stringify(d);let kept=1;try{localStorage.setItem(K,t)}catch(e){kept=0}
+ if(!old){if(!begun)safe(d);go()}else if(t!==old&&kept)(window.FH_RELOAD||(()=>location.reload()))()}).catch(go);
+// Coming back to an open tab also picks up what was just saved in the admin panel.
+const again=()=>{if(document.hidden||!seen||Date.now()-last<3000||/checkout/.test(location.pathname))return;last=Date.now();load().then(d=>{const t=JSON.stringify(d);if(t===seen)return;seen=t;try{localStorage.setItem(K,t)}catch(e){return}(window.FH_RELOAD||(()=>location.reload()))()}).catch(()=>{})};
+document.addEventListener("visibilitychange",again);addEventListener("focus",again);addEventListener("pageshow",e=>e.persisted&&again())})();
