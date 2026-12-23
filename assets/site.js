@@ -87,7 +87,7 @@ if(O){const nb=()=>lines().reduce((s,x)=>s+(x.p.boxes||0)*x.n,0),home=()=>/^\s*(
   if(!c){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";c="FH-"+[...crypto.getRandomValues(new Uint8Array(6))].map(x=>A[x%A.length]).join("");try{sessionStorage.setItem("fh-o",JSON.stringify([t,c,Date.now()]))}catch(e){}}
   const b={p_code:c,p_name:g("name"),p_phone:g("phone"),p_address:["street","brgy","city","prov","zip","country"].map(g).filter(Boolean).join(", "),p_country:g("country"),p_landmark:g("mark"),p_note:g("notes"),p_items:lines().map(x=>({id:x.p.id,n:x.n}))};
   keepW([...waiting().filter(x=>x.b.p_code!==c),{at:Date.now(),b}]);send(b);const nl=String.fromCharCode(10);return t.replace(nl,nl+"Order code: "+c+nl)};
- if(window.FH_RPC)O.insertAdjacentHTML("beforeend",'<p class="note w">We save these details only to process and deliver your order.</p>');
+ if(window.FH_RPC)O.insertAdjacentHTML("beforeend",'<p class="note w">We save these details only to process and deliver your order. <a href="privacy.html">Privacy</a></p>');
  O.onsubmit=e=>{e.preventDefault();if(lines().length&&check(O)&&once())chat(save(text()),st,"order")};}
 const PF=$("#partner");if(PF)PF.onsubmit=e=>{e.preventDefault();if(!check(PF)||!once())return;const d=new FormData(PF);chat(`Hi! I’m interested in partnering with Spectrum Naturale.\n\nI am a: ${d.get("kind")}\nName: ${d.get("name")}${d.get("biz")?"\nBusiness: "+d.get("biz"):""}\nMobile: ${d.get("phone")}\nArea: ${d.get("area")}${d.get("text")?"\n\n"+d.get("text"):""}`,$("#pstat"),"message")};
 draw();
