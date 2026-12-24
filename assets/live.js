@@ -11,13 +11,16 @@ const use=d=>{
  VIDEOS.splice(0,VIDEOS.length,...d.videos.filter(v=>v.file).map(v=>({id:esc(v.id),file:esc(v.file),poster:esc(v.poster),title:esc(v.title),group:esc(v.grp),home:v.home})));
  const F=document.querySelector(".faq");if(F){F.querySelectorAll("details").forEach(e=>e.remove());F.insertAdjacentHTML("beforeend",d.faqs.map((f,i)=>`<details${i?"":" open"}><summary>${esc(f.q)}</summary>${rich(f.a)}</details>`).join(""))}
  const s=d.settings[0];if(!s)return;const N={...OLD,...s.contact},I=s.info||{};{const c=(I.cpr??"FR-4000012211735").trim(),d=I.cpr_until??"2026-08-06",v=/^\d{4}-\d\d-\d\d$/.test(d)?" (validity date: "+new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})+")":"";window.FH_CPR=c&&v?"FDA Registration No. "+esc(c)+v:"";document.querySelectorAll("[data-cpr]").forEach(e=>{e.hidden=!window.FH_CPR;e.textContent=(c&&v?"FDA Registration No. "+c+v:"").replace("No. ","No. of Fiber Health Plus: ")})}window.FH_CHAT="https://m.me/"+encodeURIComponent(N.messenger);
+ {const q=I.gcash_qr||"",n=(I.gcash_name||"").trim(),m=(I.gcash_no||"").trim();window.FH_GC=n&&m?{n:esc(n),m:esc(m),q:/^https:/.test(q)?esc(q):""}:null}
  window.FH_INFO=[["How to pay",I.payment],["Delivery time",I.delivery],["Damaged or wrong item",I.returns]].filter(x=>x[1]&&x[1].trim()).map(([t,x])=>`<details><summary>${t}</summary>${rich(x)}</details>`).join("");
  document.querySelectorAll("a[href]").forEach(a=>{const h=a.getAttribute("href");if(h===tel(OLD.mobile))a.href=tel(N.mobile);else if(h===tel(OLD.landline).replace("+6302","+632")||h==="tel:+63288081144")a.href=tel(N.landline.replace(/^\(0/,"+63").replace(")",""));else if(h==="mailto:"+OLD.email)a.href="mailto:"+N.email;else if(h==="https://m.me/"+OLD.messenger)a.href=window.FH_CHAT;else if(h===OLD.facebook&&/^https:\/\/(www\.)?facebook\.com\//.test(N.facebook))a.href=N.facebook});
  if(N.email!==OLD.email)document.querySelectorAll('a[href^="mailto:"]').forEach(a=>a.textContent=N.email);
  const R=[[OLD.mobile,N.mobile],[OLD.landline,N.landline],[OLD.address,N.address]].filter(x=>x[0]!==x[1]);
  if(R.length){const w=document.createTreeWalker(document.body,4);let t;while(t=w.nextNode())for(const[a,z]of R)if(t.data.includes(a))t.data=t.data.replaceAll(a,z)}};
 if(!C.url||!C.key)return go();
-window.FH_RPC=b=>fetch(C.url+"/rest/v1/rpc/place_order",{method:"POST",keepalive:true,headers:{apikey:C.key,"Content-Type":"application/json"},body:JSON.stringify(b)});
+const post=b=>fetch(C.url+"/rest/v1/rpc/place_order",{method:"POST",keepalive:true,headers:{apikey:C.key,"Content-Type":"application/json"},body:JSON.stringify(b)});
+// If the database has not been updated for GCash yet, the order is still saved, with the payment in the note.
+window.FH_RPC=b=>post(b).then(r=>{if(r.status!==404||!b.p_pay)return r;const{p_pay:p,...x}=b;x.p_note=("Payment: "+p+". "+(x.p_note||"")).slice(0,400);return post(x)});
 const get=q=>fetch(C.url+"/rest/v1/"+q,{headers:{apikey:C.key},cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}),
  load=()=>Promise.all([get("products?select=id,boxes,price,photo&visible=is.true&order=boxes"),get("videos?select=id,title,grp,file,poster,home&visible=is.true&order=sort"),get("faqs?select=q,a&visible=is.true&order=sort"),get("settings?select=contact,info")]).then(([products,videos,faqs,settings])=>({products,videos,faqs,settings})),all=load();
 let old,seen,last=Date.now();try{old=localStorage.getItem(K)}catch(e){}
